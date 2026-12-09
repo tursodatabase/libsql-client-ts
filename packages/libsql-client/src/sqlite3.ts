@@ -795,7 +795,7 @@ function valueToSql(value: InValue, intMode: IntMode): unknown {
     } else if (value instanceof ArrayBuffer) {
         return Buffer.from(value);
     } else if (value instanceof Date) {
-        return value.valueOf();
+        return valueToSql(value.valueOf(), intMode);
     } else if (value === undefined) {
         throw new TypeError(
             "undefined cannot be passed as argument to the database",

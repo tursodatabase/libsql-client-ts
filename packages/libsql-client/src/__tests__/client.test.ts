@@ -902,6 +902,11 @@ describe("values", () => {
     // @ts-expect-error
     testRoundtripError("undefined produces error", undefined, TypeError);
     testRoundtripError("NaN produces error", NaN, RangeError);
+    testRoundtripError(
+        "invalid Date produces error",
+        new Date(NaN),
+        RangeError,
+    );
     testRoundtripError("Infinity produces error", Infinity, RangeError);
     testRoundtripError(
         "large bigint produces error",
