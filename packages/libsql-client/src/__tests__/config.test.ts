@@ -210,6 +210,28 @@ describe("expandConfig - parsing of valid arguments", () => {
             },
         },
         {
+            name: "concurrency 0",
+            config: { url: "file:local.db", concurrency: 0 },
+            expanded: {
+                scheme: "file",
+                tls: true,
+                intMode: "number",
+                path: "local.db",
+                concurrency: 0,
+            },
+        },
+        {
+            name: "concurrency 5",
+            config: { url: "file:local.db", concurrency: 5 },
+            expanded: {
+                scheme: "file",
+                tls: true,
+                intMode: "number",
+                path: "local.db",
+                concurrency: 5,
+            },
+        },
+        {
             name: "override auth token",
             config: {
                 url: "wss://localhost/libsql/connect?authToken=new",
