@@ -9,7 +9,7 @@ import {
 } from "./api";
 
 export const supportedUrlLink =
-    "https://github.com/libsql/libsql-client-ts#supported-urls";
+    "https://github.com/tursodatabase/libsql-client-ts#supported-urls";
 
 export function transactionModeToBegin(mode: TransactionMode): string {
     if (mode === "write") {

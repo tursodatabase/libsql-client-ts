@@ -5,7 +5,7 @@ export interface Config {
      * The client supports `libsql:`, `http:`/`https:`, `ws:`/`wss:` and `file:` URL. For more infomation,
      * please refer to the project README:
      *
-     * https://github.com/libsql/libsql-client-ts#supported-urls
+     * https://github.com/tursodatabase/libsql-client-ts#supported-urls
      */
     url: string;
 
