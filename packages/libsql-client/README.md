@@ -93,6 +93,20 @@ await turso.execute({
 });
 ```
 
+## Supported URLs
+
+The URL passed to `createClient` must use one of the following schemes, depending on the entry point:
+
+| Import | Supported URL schemes |
+| --- | --- |
+| `@libsql/client` | `libsql://`, `wss://`, `ws://`, `https://`, `http://`, `file:` and `:memory:` |
+| `@libsql/client/web` | `libsql://`, `wss://`, `ws://`, `https://` and `http://` |
+| `@libsql/client/http` | `libsql://`, `https://` and `http://` |
+| `@libsql/client/ws` | `libsql://`, `wss://` and `ws://` |
+| `@libsql/client/sqlite3` | `file:` and `:memory:` |
+
+For example, use `libsql://<database>.turso.io` to connect to a remote database, `file:local.db` for a local SQLite file, or `:memory:` for an in-memory database. Local `file:` and `:memory:` URLs are only available with the Node.js and `sqlite3` entry points, not in web environments.
+
 ## Examples
 
 | Example                               | Description                                                                             |
