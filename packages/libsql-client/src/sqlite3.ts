@@ -698,7 +698,15 @@ function executeStmt(
                 return rowFromSql(sqlRow as Array<unknown>, columns, intMode);
             });
             // TODO: can we get this info from better-sqlite3?
-            const rowsAffected = 0;
+            const rowsAffected = sqlStmt.readonly
+                ? 0
+                : Number(
+                      (
+                          db
+                              .prepare("SELECT changes() AS changes")
+                              .get() as { changes: number | bigint }
+                      ).changes,
+                  );
             const lastInsertRowid = undefined;
             return new ResultSetImpl(
                 columns,

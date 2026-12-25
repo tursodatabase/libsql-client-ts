@@ -268,6 +268,7 @@ describe("execute()", () => {
             expect(rs.columnTypes).toStrictEqual(["", ""]);
             expect(rs.rows.length).toStrictEqual(1);
             expect(Array.from(rs.rows[0])).toStrictEqual([42, "foo"]);
+            expect(rs.rowsAffected).toStrictEqual(1);
         }),
     );
 
@@ -1427,6 +1428,8 @@ describe("batch()", () => {
 
             expect(rs3.rows.length).toStrictEqual(1);
             expect(Array.from(rs3.rows[0])).toStrictEqual([42]);
+            expect(rs0.rowsAffected).toStrictEqual(0);
+            expect(rs3.rowsAffected).toStrictEqual(1);
         }),
     );
 
