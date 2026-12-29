@@ -433,7 +433,7 @@ describe("execute()", () => {
         }),
     );
 
-    describe.each(localClients) ("%s client", (_name, withLocalClient) => {
+    describe.each(localClients)("%s client", (_name, withLocalClient) => {
         // A client owns a pool of connections. Client calls borrow one for the
         // duration of the call; a transaction borrows one for its lifetime and
         // returns it on commit, rollback or close. Nothing is shared between an
