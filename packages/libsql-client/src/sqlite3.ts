@@ -73,6 +73,11 @@ export function _createClient(config: ExpandedConfig): Client {
     }
 
     let path = config.path;
+    if (config.readonly) {
+        // The native layer ignores the readonly option; SQLite honours
+        // mode=ro only in a file: URI, so keep the query on the path.
+        path = `file:${config.path}`;
+    }
     if (isInMemory) {
         // note: we should prepend file scheme in order for SQLite3 to recognize :memory: connection query parameters
         path = `${config.scheme}:${config.path}`;
@@ -94,6 +99,7 @@ export function _createClient(config: ExpandedConfig): Client {
         readYourWrites: config.readYourWrites,
         offline: config.offline,
         timeout: config.timeout,
+        readonly: config.readonly,
     };
 
     const pool = new ConnectionPool(path, options, maxConnections);

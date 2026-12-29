@@ -232,3 +232,29 @@ describe("expandConfig - parsing of valid arguments", () => {
         });
     }
 });
+
+describe("expandConfig - readonly file URLs", () => {
+    test("mode=ro sets readonly and keeps the query on the path", () => {
+        const expanded = expandConfig({ url: "file:local.db?mode=ro" }, false);
+        expect(expanded.readonly).toEqual(true);
+        expect(expanded.path).toEqual("local.db?mode=ro");
+    });
+
+    test("no mode leaves readonly undefined", () => {
+        expect(
+            expandConfig({ url: "file:local.db" }, false).readonly,
+        ).toBeUndefined();
+    });
+
+    test("unsupported mode value is rejected", () => {
+        expect(() =>
+            expandConfig({ url: "file:local.db?mode=rw" }, false),
+        ).toThrow('Unknown value for the "mode" query argument: "rw"');
+    });
+
+    test("mode is not supported for remote URLs", () => {
+        expect(() =>
+            expandConfig({ url: "libsql://localhost?mode=ro" }, false),
+        ).toThrow('Unsupported URL query parameter "mode"');
+    });
+});
