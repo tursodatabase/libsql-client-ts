@@ -402,7 +402,38 @@ describe("execute()", () => {
         }),
     );
 
-    describe.each(localClients)("%s client", (_name, withLocalClient) => {
+    test(
+        "transaction execute accepts sql and args",
+        withInMemoryClient(async (c) => {
+            await c.execute(
+                "CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT)",
+            );
+
+            const txn = await c.transaction("write");
+            await txn.execute("INSERT INTO users (id, name) VALUES (?, ?)", [
+                3,
+                "Charlie",
+            ]);
+            await txn.execute("INSERT INTO users (id, name) VALUES (?, ?)", [
+                4,
+                "Eve",
+            ]);
+            const selected = await txn.execute(
+                "SELECT name FROM users WHERE id = ?",
+                [3],
+            );
+            expect(Array.from(selected.rows[0])).toStrictEqual(["Charlie"]);
+            await txn.commit();
+
+            const result = await c.execute(
+                "SELECT id, name FROM users ORDER BY id",
+            );
+            expect(result.rows).toHaveLength(2);
+            expect(Array.from(result.rows[1])).toStrictEqual([4, "Eve"]);
+        }),
+    );
+
+    describe.each(localClients) ("%s client", (_name, withLocalClient) => {
         // A client owns a pool of connections. Client calls borrow one for the
         // duration of the call; a transaction borrows one for its lifetime and
         // returns it on commit, rollback or close. Nothing is shared between an
