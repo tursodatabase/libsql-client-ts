@@ -20,6 +20,7 @@ export interface ExpandedConfig {
     fetch: Function | undefined;
     concurrency: number;
     timeout: number | undefined;
+    readonly: boolean | undefined;
 }
 
 export type ExpandedScheme = "wss" | "ws" | "https" | "http" | "file";
@@ -52,6 +53,7 @@ export function expandConfig(
     }
 
     let { url, authToken, tls, intMode, concurrency } = config;
+    let readonly: boolean | undefined;
     // fill simple defaults right here
     concurrency = Math.max(0, concurrency || 20);
     intMode ??= "number";
@@ -90,6 +92,15 @@ export function expandConfig(
                 update: (_, value) => (authToken = value),
             },
         };
+        if (originalUriScheme === "file") {
+            queryParamsDef.mode = {
+                values: ["ro"],
+                update: (key, value) => {
+                    readonly = true;
+                    connectionQueryParams.push(`${key}=${value}`);
+                },
+            };
+        }
     }
 
     for (const { key, value } of uri.query?.pairs ?? []) {
@@ -182,6 +193,7 @@ export function expandConfig(
             offline: config.offline,
             fetch: config.fetch,
             timeout: config.timeout,
+            readonly: undefined,
             authToken: undefined,
             encryptionKey: undefined,
             remoteEncryptionKey: undefined,
@@ -205,5 +217,6 @@ export function expandConfig(
         offline: config.offline,
         fetch: config.fetch,
         timeout: config.timeout,
+        readonly,
     };
 }
