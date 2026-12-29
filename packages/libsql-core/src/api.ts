@@ -317,9 +317,15 @@ export interface Transaction {
      *     sql: "INSERT INTO books (name, author) VALUES (?, ?)",
      *     args: ["First Impressions", "Jane Austen"],
      * });
+     * // or, equivalently:
+     * await transaction.execute(
+     *     "INSERT INTO books (name, author) VALUES (?, ?)",
+     *     ["First Impressions", "Jane Austen"],
+     * );
      * ```
      */
     execute(stmt: InStatement): Promise<ResultSet>;
+    execute(sql: string, args?: InArgs): Promise<ResultSet>;
 
     /** Execute a batch of SQL statements in this transaction.
      *
