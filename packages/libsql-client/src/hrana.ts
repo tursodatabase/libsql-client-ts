@@ -32,7 +32,17 @@ export abstract class HranaTransaction implements Transaction {
     abstract close(): void;
     abstract get closed(): boolean;
 
-    execute(stmt: InStatement): Promise<ResultSet> {
+    execute(stmt: InStatement): Promise<ResultSet>;
+    execute(sql: string, args?: InArgs): Promise<ResultSet>;
+
+    execute(
+        stmtOrSql: InStatement | string,
+        args?: InArgs,
+    ): Promise<ResultSet> {
+        const stmt: InStatement =
+            typeof stmtOrSql === "string"
+                ? { sql: stmtOrSql, args: args || [] }
+                : stmtOrSql;
         return this.batch([stmt]).then((results) => results[0]);
     }
 
