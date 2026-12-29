@@ -263,7 +263,17 @@ export class Sqlite3Transaction implements Transaction {
         this.#intMode = intMode;
     }
 
-    async execute(stmt: InStatement): Promise<ResultSet> {
+    async execute(stmt: InStatement): Promise<ResultSet>;
+    async execute(sql: string, args?: InArgs): Promise<ResultSet>;
+
+    async execute(
+        stmtOrSql: InStatement | string,
+        args?: InArgs,
+    ): Promise<ResultSet> {
+        const stmt: InStatement =
+            typeof stmtOrSql === "string"
+                ? { sql: stmtOrSql, args: args || [] }
+                : stmtOrSql;
         this.#checkNotClosed();
         return executeStmt(this.#database, stmt, this.#intMode);
     }
