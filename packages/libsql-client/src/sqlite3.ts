@@ -96,7 +96,7 @@ export function _createClient(config: ExpandedConfig): Client {
         timeout: config.timeout,
     };
 
-    const pool = new ConnectionPool(path, options, maxConnections);
+    const pool = new ConnectionPool(path, options, maxConnections, !isInMemory);
 
     // fail fast if the database cannot be opened at all
     const db = pool.acquireSync();
@@ -128,6 +128,7 @@ export class ConnectionPool {
     #path: string;
     #options: Database.Options;
     #maxConnections: number;
+    #allowDiscard: boolean;
     #idle: Array<Database.Database>;
     #borrowed: Set<Database.Database>;
     // the subset of `#borrowed` held by an open transaction
@@ -142,10 +143,12 @@ export class ConnectionPool {
         path: string,
         options: Database.Options,
         maxConnections: number,
+        allowDiscard: boolean = true,
     ) {
         this.#path = path;
         this.#options = options;
         this.#maxConnections = maxConnections;
+        this.#allowDiscard = allowDiscard;
         this.#idle = [];
         this.#borrowed = new Set();
         this.#heldByTransaction = new Set();
@@ -214,6 +217,9 @@ export class ConnectionPool {
         this.#borrowed.delete(db);
         this.#heldByTransaction.delete(db);
 
+        let unusable = this.#allowDiscard && poisonedConnections.has(db);
+        poisonedConnections.delete(db);
+
         // A connection must never go back into the pool mid-transaction, or
         // the next borrower would silently inherit it.
         if (db.open && db.inTransaction) {
@@ -221,13 +227,15 @@ export class ConnectionPool {
                 db.prepare("ROLLBACK").run();
             } catch {
                 // the connection is unusable; drop it rather than reuse it
-                closeQuietly(db);
-                return;
+                unusable = true;
             }
         }
 
-        if (this.#closed || !db.open) {
+        if (this.#closed || !db.open || unusable) {
             closeQuietly(db);
+            if (!this.#closed) {
+                this.#serveWaiterWithFreshConnection();
+            }
             return;
         }
 
@@ -237,6 +245,20 @@ export class ConnectionPool {
             waiter.resolve(db);
         } else {
             this.#idle.push(db);
+        }
+    }
+
+    #serveWaiterWithFreshConnection(): void {
+        const waiter = this.#waiters.shift();
+        if (waiter === undefined) {
+            return;
+        }
+        try {
+            const freshDb = new Database(this.#path, this.#options);
+            this.#borrowed.add(freshDb);
+            waiter.resolve(freshDb);
+        } catch (e) {
+            waiter.reject(e);
         }
     }
 
@@ -714,7 +736,11 @@ function executeStmt(
             return new ResultSetImpl([], [], [], rowsAffected, lastInsertRowid);
         }
     } catch (e) {
-        throw mapSqliteError(e);
+        const mapped = mapSqliteError(e);
+        if (isPoisoningError(mapped)) {
+            poisonedConnections.add(db);
+        }
+        throw mapped;
     }
 }
 
@@ -808,11 +834,29 @@ function valueToSql(value: InValue, intMode: IntMode): unknown {
 const minInteger = -9223372036854775808n;
 const maxInteger = 9223372036854775807n;
 
+// Connections whose native statement failed with SQLITE_BUSY or SQLITE_LOCKED
+// can retain an un-reset prepared statement until GC finalizes it (causing
+// subsequent commits to fail with "SQL statements in progress" or writes to
+// stay trapped in an implicit transaction). Track them so ConnectionPool drops
+// the handle on release instead of handing it back out.
+const poisonedConnections = new WeakSet<Database.Database>();
+
+function isPoisoningError(error: unknown): boolean {
+    return (
+        error instanceof LibsqlError &&
+        (error.code === "SQLITE_BUSY" || error.code === "SQLITE_LOCKED")
+    );
+}
+
 function executeMultiple(db: Database.Database, sql: string): void {
     try {
         db.exec(sql);
     } catch (e) {
-        throw mapSqliteError(e);
+        const mapped = mapSqliteError(e);
+        if (isPoisoningError(mapped)) {
+            poisonedConnections.add(db);
+        }
+        throw mapped;
     }
 }
 
